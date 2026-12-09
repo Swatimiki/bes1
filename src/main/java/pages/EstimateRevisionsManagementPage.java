@@ -24,7 +24,12 @@ public class EstimateRevisionsManagementPage extends BasePage {
 
 	WaitUtils waits = new WaitUtils(driver);
 
-	public static final By ESTIMATES = By.xpath("//div[@aria-label='Estimates']//span[@class='dx-button-text']");
+	// the flow drives a baseline from Draft through to QA Complete, so it needs an estimate
+	// that is still in Draft - a run cannot be repeated against the same one
+	public static final String PROJECT_NO = "102122.09";
+
+	// click the nav button itself - the inner span's class is an exact match and changes with the theme
+	public static final By ESTIMATES = By.xpath("//div[@role='button' and @aria-label='Estimates']");
 	public static final By SEARCH = By.xpath("//input[@placeholder='Search']");
 	public static final By VIEWESTIMATE = By.xpath("//span[text()='View Estimate Overview']");
 
@@ -39,7 +44,7 @@ public class EstimateRevisionsManagementPage extends BasePage {
 //	public static final By Recalculate = By
 //			.xpath("//div[@class='dx-button-content']//i[@class='dx-icon fas fa-calculator']");
 	public static final By SUBMITFORBASELINEQA = By
-			.xpath("//div[@class='dx-button-content']//span[contains(normalize-space(),'Submit for Baseline QA')]");
+			.xpath("//div[@role='button' and @aria-label='Submit for Baseline QA' and not(contains(@class,'dx-state-disabled'))]");
 	public static final By WHOTONOTIFY = By
 			.xpath("//legend[contains(@class,'recipient-picker__legend')][normalize-space()='Who to notify']");
 	public static final By CARBONSPECIALIST = By
@@ -62,14 +67,14 @@ public class EstimateRevisionsManagementPage extends BasePage {
 			.xpath("//div[contains(@class,'dx-overlay-content')]//div[contains(@class,'dx-item')][normalize-space()='Add']");
 	public static final By ADDREVISIONSUBMIT = By
 			.xpath("//div[contains(@class,'dx-overlay-content')]//div[@role='button' and @aria-label='Submit']");
-	public static final By LOGOUT = By.xpath("//div[@class='dx-item-content dx-menu-item-content']/span[text()='Logout']");
+	public static final By LOGOUT = By.xpath("//div[contains(@class,'dx-menu-item-content')]/span[normalize-space()='Logout']");
 	public static final By USERNAME = By.xpath("//input[@placeholder='Username']");
 	public static final By PASSWORD = By.xpath("//input[@placeholder='Password']");
 	public static final By LOGIN = By.xpath("//div[@role='button']//div[text()='Log In']");
 	public static final By ManageRevisions = By.xpath("//span[normalize-space()='Manage Revisions']");
 	public static final By AddRevision = By.xpath("//span[normalize-space()='Add Revision']");
 	public static final By SUBMIT = By.xpath("//span[normalize-space()='Submit']");
-	public static final By CHEVRON = By.xpath("//i[@class='fa-solid fa-chevron-up']");
+	public static final By CHEVRON = By.xpath("//i[contains(@class,'fa-chevron-up')]");
 	public static final By NewRevisions = By.xpath("//span[normalize-space()='Estimate Number']");
 	//	public static final By NEWREVISION = By
 //			.xpath("//tr[contains(@class,'dx-data-row')]//td[text()='Automation_Project2-CT1']");
@@ -80,7 +85,7 @@ public class EstimateRevisionsManagementPage extends BasePage {
 	public static final By EXPANDALL = By.xpath("//div[@aria-label='Expand All']/div");
 	public static final By SELECTFILE = By.xpath("//span[normalize-space()='Select a file']");
 	public static final By Logoutdropdownarrow = By.xpath(
-			"//div[@class='dx-widget dx-button dx-button-mode-text dx-button-normal user-button']//div[@class='dropdown-arrow']");
+			"//div[contains(@class,'user-button')]//div[contains(@class,'dropdown-arrow')]");
 	public static final By CLOSE = By.xpath("//div[contains(@class,'dx-closebutton')]/div");
 	private static final String windowHandle = null;
 	public static final By allrows = By.xpath("//tr[contains(@class,'dx-data-row')]");
@@ -91,7 +96,7 @@ public class EstimateRevisionsManagementPage extends BasePage {
 //			.xpath("(//span[@title='Delete'])[1]/preceding-sibling::span[@title='Edit']/button");
 
 	//	public static final By ELEMENT_NAME = By.xpath("//*[text()='Temporary Davit Arms inc Counterweght']");
-	public static final By ResourceEditButton = By.xpath("//*[@class='dx-icon-edit cursor-pointer']");
+	public static final By ResourceEditButton = By.xpath("(//td[not(contains(@class,'dx-hidden-cell'))]//*[contains(@class,'dx-icon-edit')])[1]");
 	public static final By radioButton = By.xpath("(//div[@role='radiogroup']//div[@role='radio']/div)[1]");
 	public static final By fileUpload = By.xpath("//input[@type='file']");
 	public static final By EPDCode = By.xpath("//span[contains(text(),'EPD Code')]/preceding::input[1]");
@@ -104,14 +109,14 @@ public class EstimateRevisionsManagementPage extends BasePage {
 	public static final By issueDateValue = By.xpath("//td[@data-value='" + LocalDate.now().format(CELL) + "']");
 	public static final By expiryDateValue = By
 			.xpath("//td[@data-value='" + LocalDate.now().plusMonths(1).format(CELL) + "']");
-	public static final By expandRadio = By.xpath("(//div[@role='radiogroup']//div[@role='radio']/div)[1]/following::div[@class='dx-accordion-wrapper'][1]");
+	public static final By expandRadio = By.xpath("(//div[@role='radiogroup']//div[@role='radio']/div)[1]/following::div[contains(@class,'dx-accordion-wrapper')][1]");
 	public static final By a1A3Factor = By.xpath("//input[@id='projectResourceCarbA1A3Factor']");
 	public static final By a4Factor = By.xpath("//input[@id='projectResourceCarbA4Factor']");
 	public static final By a5_1Factor = By.xpath("//input[@id='projectResourceCarbA5_1_Factor']");
 	public static final By a5_2Factor = By.xpath("//input[@id='projectResourceCarbA5_2_Factor']");
 	public static final By a5_3Factor = By.xpath("//input[@id='projectResourceCarbA5_3_Factor']");
 	public static final By applyButton = By.xpath("//div[@aria-label='Apply']");
-	public static final By container = By.xpath("(//div[@class='dx-scrollable-wrapper']//div[@role='treegrid'])[1]");
+	public static final By container = By.xpath("(//div[contains(@class,'dx-scrollable-wrapper')]//div[@role='treegrid'])[1]");
 	public CommonUtils commonUtils = new CommonUtils(driver);
 
 
@@ -126,11 +131,12 @@ public class EstimateRevisionsManagementPage extends BasePage {
 			Thread.sleep(3000);
 			waits.waitForClickable(SEARCH);
 			click(SEARCH);
-			find(SEARCH).sendKeys("102122.08");
+			find(SEARCH).sendKeys(PROJECT_NO);
 			System.out.println("Entered estimates");
 			Thread.sleep(3000);
 			WebElement PROJECTNO = driver.findElement(By.xpath(
-					"//tr[contains(@class,'dx-data-row')]//td[@aria-colindex='3' and not(contains(@class,'dx-hidden-cell'))]//span[text()='102122.08']"));
+					"//tr[contains(@class,'dx-data-row')]//td[@aria-colindex='3' and not(contains(@class,'dx-hidden-cell'))]//span[text()='"
+							+ PROJECT_NO + "']"));
 			waits.waitForVisible(PROJECTNO);
 			Actions actions = new Actions(driver);
 			actions.contextClick(PROJECTNO).perform();
@@ -307,10 +313,11 @@ public class EstimateRevisionsManagementPage extends BasePage {
 		Thread.sleep(3000);
 		waits.waitForClickable(SEARCH);
 		click(SEARCH);
-		find(SEARCH).sendKeys("102122.08");
+		find(SEARCH).sendKeys(PROJECT_NO);
 		Thread.sleep(3000);
 		WebElement project = driver.findElement(By.xpath(
-				"//tr[contains(@class,'dx-data-row')]//td[@aria-colindex='3' and not(contains(@class,'dx-hidden-cell'))]//span[text()='102122.08']"));
+				"//tr[contains(@class,'dx-data-row')]//td[@aria-colindex='3' and not(contains(@class,'dx-hidden-cell'))]//span[text()='"
+						+ PROJECT_NO + "']"));
 		new Actions(driver).contextClick(project).perform();
 		Thread.sleep(2000);
 	}
@@ -410,7 +417,7 @@ public class EstimateRevisionsManagementPage extends BasePage {
 
 			System.out.println("Enetered into Authorization method");
 			WebElement dropdown = driver.findElement(
-					By.xpath("//div[@class='dx-item-content dx-menu-item-content']/span[text()='Logout']"));
+					By.xpath("//div[contains(@class,'dx-menu-item-content')]/span[normalize-space()='Logout']"));
 			dropdown.click();
 
 			WebElement Username = driver.findElement(By.xpath("//input[@placeholder='Username']"));
@@ -436,7 +443,7 @@ public class EstimateRevisionsManagementPage extends BasePage {
 			// System.err.println("Entered estimates");
 			// Thread.sleep(2000);
 			// WebElement PROJECTNO = driver.findElement(
-			// By.xpath("//tr[contains(@class,'dx-data-row')]//td[@aria-colindex='3']//span[text()='101808.01']"));
+			// By.xpath("//tr[contains(@class,'dx-data-row')]//td[@aria-colindex='3' and not(contains(@class,'dx-hidden-cell'))]//span[text()='101808.01']"));
 			// waits.waitForVisible(PROJECTNO);
 			// Actions actions = new Actions(driver);
 			// actions.contextClick(PROJECTNO).perform();
@@ -450,7 +457,7 @@ public class EstimateRevisionsManagementPage extends BasePage {
 			// System.err.println("Entered estimates");
 			Thread.sleep(3000);
 			WebElement PROJECTNO1 = driver.findElement(
-					By.xpath("//tr[contains(@class,'dx-data-row')]//td[@aria-colindex='3']//span[text()='101808.01']"));
+					By.xpath("//tr[contains(@class,'dx-data-row')]//td[@aria-colindex='3' and not(contains(@class,'dx-hidden-cell'))]//span[text()='101808.01']"));
 			waits.waitForVisible(PROJECTNO1);
 			Actions actions1 = new Actions(driver);
 			actions1.contextClick(PROJECTNO1).perform();
