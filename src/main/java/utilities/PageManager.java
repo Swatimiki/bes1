@@ -15,7 +15,7 @@ public class PageManager {
 	private RestrictAccessToRevisionsPage AccessToRevisionsPage;
 	private ViewandUpdatePSLPage viewandUpdatePSLPage;
 	private NominatingtheRevisionToPreferredStatus NominateRevisionsPage;
-	private BaselinePage baselinePage;
+	// private BaselinePage baselinePage;
 
 	public PageManager(WebDriver driver) {
 		this.driver = driver;
@@ -68,10 +68,10 @@ public class PageManager {
 		return NominateRevisionsPage;
 	}
 
-	public BaselinePage getBaselinePage() {
-		if (baselinePage == null)
-			baselinePage = new BaselinePage(driver);
-		return baselinePage;
-	}
+//	public BaselinePage getBaselinePage() {
+//		if (baselinePage == null)
+//			baselinePage = new BaselinePage(driver);
+//		return baselinePage;
+//	}
 
 }

@@ -8,7 +8,7 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 import common.BasePage;
 import common.WaitUtils;
 
-public class LoginPage extends BasePage {
+public class  	LoginPage extends BasePage {
 	
 	
 	public static final By USERNAME = By.cssSelector(
