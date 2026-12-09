@@ -9,6 +9,8 @@ import org.openqa.selenium.interactions.Actions;
 import utilities.CommonUtils;
 
 import java.io.File;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -27,7 +29,9 @@ public class EstimateRevisionsManagementPage extends BasePage {
 	public static final By VIEWESTIMATE = By.xpath("//span[text()='View Estimate Overview']");
 
 	public static final By RECALCULATE = By.xpath("//div[@title='Recalculate']");
-	public static final By RECALCULATEANYWAY = By.xpath("//div[@role='button' and @aria-label='Recalculate anyway']");
+	// the confirm button is "Recalculate anyway" when already up to date, "Recalculate" when out of date
+	public static final By RECALCULATECONFIRM = By.xpath(
+			"//div[contains(@class,'dx-overlay-content')]//div[@role='button' and (@aria-label='Recalculate anyway' or @aria-label='Recalculate')]");
 //	public static final By YES = By.xpath("//div[@aria-label='Yes']");
 //	public static final By APPLYSTANDARD = By.xpath("//div[@aria-label='Apply Standard Recalculation']");
 //	public static final By THREEDOTS = By.xpath("//div[@id='section-context-menu-button']");
@@ -70,6 +74,9 @@ public class EstimateRevisionsManagementPage extends BasePage {
 	//	public static final By NEWREVISION = By
 //			.xpath("//tr[contains(@class,'dx-data-row')]//td[text()='Automation_Project2-CT1']");
 	public static final By SECTION = By.xpath("//label[@title='Sewerage Non Infrastructure']");
+	// the section that holds PLANT TIPPER 16 TONNE - change this if the test data moves
+	public static final By SITESPECIFICS = By.xpath(
+			"//tr[contains(@class,'dx-data-row')]//td[not(contains(@class,'dx-hidden-cell'))][normalize-space()='Site Specifics']");
 	public static final By EXPANDALL = By.xpath("//div[@aria-label='Expand All']/div");
 	public static final By SELECTFILE = By.xpath("//span[normalize-space()='Select a file']");
 	public static final By Logoutdropdownarrow = By.xpath(
@@ -90,9 +97,13 @@ public class EstimateRevisionsManagementPage extends BasePage {
 	public static final By EPDCode = By.xpath("//span[contains(text(),'EPD Code')]/preceding::input[1]");
 	public static final By EPDDescription = By.xpath("//span[contains(text(),'EPD Description')]/preceding::input[1]");
 	public static final By issueDate = By.xpath("//span[contains(text(),'Issue Date')]/preceding::input[1]/following::div[@role='button'][1]");
-	public static final By issueDateValue = By.xpath("//td[@data-value='2026/06/20']");
 	public static final By expiryDate = By.xpath("//span[contains(text(),'Expiry Date')]/preceding::input[1]/following::div[@role='button'][1]");
-	public static final By expiryDateValue = By.xpath("//td[@data-value='2026/06/30']");
+
+	// the calendar only renders a window around today, so fixed dates go stale - these are worked out at run time
+	private static final DateTimeFormatter CELL = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+	public static final By issueDateValue = By.xpath("//td[@data-value='" + LocalDate.now().format(CELL) + "']");
+	public static final By expiryDateValue = By
+			.xpath("//td[@data-value='" + LocalDate.now().plusMonths(1).format(CELL) + "']");
 	public static final By expandRadio = By.xpath("(//div[@role='radiogroup']//div[@role='radio']/div)[1]/following::div[@class='dx-accordion-wrapper'][1]");
 	public static final By a1A3Factor = By.xpath("//input[@id='projectResourceCarbA1A3Factor']");
 	public static final By a4Factor = By.xpath("//input[@id='projectResourceCarbA4Factor']");
@@ -129,9 +140,9 @@ public class EstimateRevisionsManagementPage extends BasePage {
 			// actions.sendKeys(Keys.ENTER).perform();
 			click(RECALCULATE);
 			Thread.sleep(3000);
-			waits.waitForClickable(RECALCULATEANYWAY);
-			click(RECALCULATEANYWAY);
-			System.out.println("Clicked on Recalculate anyway");
+			waits.waitForClickable(RECALCULATECONFIRM);
+			click(RECALCULATECONFIRM);
+			System.out.println("Confirmed the recalculation");
 			Thread.sleep(60000);
 			System.err.println("Baseline recalculation Done");
 
@@ -184,22 +195,25 @@ public class EstimateRevisionsManagementPage extends BasePage {
 			// recalculate the revision - same flow as the baseline
 			click(RECALCULATE);
 			Thread.sleep(3000);
-			waits.waitForClickable(RECALCULATEANYWAY);
-			click(RECALCULATEANYWAY);
-			System.out.println("Clicked on Recalculate anyway");
-			Thread.sleep(60000);
+			waits.waitForClickable(RECALCULATECONFIRM);
+			click(RECALCULATECONFIRM);
+			System.out.println("Confirmed the recalculation");
+			Thread.sleep(120000);
 			System.err.println("Revision recalculation Done");
+
+			// open the section that holds the resource
+			waits.waitForClickable(SITESPECIFICS);
+			click(SITESPECIFICS);
+			System.out.println("Opened the Site Specifics section");
+			Thread.sleep(8000);
 
 			waits.waitForClickable(EXPANDALL);
 			click(EXPANDALL);
 			System.out.println("Expanded all sections");
-			Thread.sleep(3000);
+			Thread.sleep(8000);
 
 			// existing flow - edit the resource and fill in the EPD / carbon details
-			commonUtils.scrollToElement(find(ResourceEditButton));
-			Thread.sleep(1000);
-
-			click(ResourceEditButton);
+			openResourceForEdit("PLANT TIPPER 16 TONNE");
 
 			waits.waitForClickable(radioButton);
 			click(radioButton);
@@ -307,6 +321,34 @@ public class EstimateRevisionsManagementPage extends BasePage {
 		click(REVISIONOPEN);
 		System.out.println("Opened the revision");
 		Thread.sleep(10000);
+	}
+
+	public void openResourceForEdit(String resourceName) throws InterruptedException {
+		// the items grid is virtualised, so the row only exists once it has been filtered for
+		WebElement search = find(SEARCH);
+		search.click();
+		search.clear();
+		search.sendKeys(resourceName);
+		Thread.sleep(8000);
+
+		// the edit icon sits in the pinned column - a different <tr> from the description -
+		// so the two rows are tied together by aria-rowindex
+		String rowIndex = null;
+
+		for (WebElement row : findElements(allrows)) {
+			if (row.getText().contains(resourceName)) {
+				rowIndex = row.getAttribute("aria-rowindex");
+				break;
+			}
+		}
+
+		if (rowIndex == null)
+			throw new RuntimeException("Resource not found in this section: " + resourceName);
+
+		click(By.xpath("//tr[contains(@class,'dx-data-row') and @aria-rowindex='" + rowIndex
+				+ "']//td[not(contains(@class,'dx-hidden-cell'))]//*[contains(@class,'dx-icon-edit')]"));
+		System.out.println("Opened resource for edit: " + resourceName);
+		Thread.sleep(8000);
 	}
 
 	public void completeBaselineQA() throws InterruptedException {
