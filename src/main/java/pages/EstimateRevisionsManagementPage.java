@@ -411,11 +411,13 @@ public class EstimateRevisionsManagementPage extends BasePage {
 
 		// the rows arrive a few at a time, so stopping at the first one found reads a
 		// LOW number and makes an existing revision look like the new one. wait instead
-		// until the highest stops climbing across several consecutive reads
+		// until the highest stops climbing across several consecutive reads.
+		// -1 never counts as settled - an empty grid is indistinguishable from one that
+		// has not rendered yet, and treating it as settled made CT1 look newly added
 		for (int i = 0; i < 32; i++) {
 			highest = highestRevisionNumber();
 
-			if (highest == previous) {
+			if (highest > -1 && highest == previous) {
 				if (++steady >= 4)
 					break;
 			} else {
