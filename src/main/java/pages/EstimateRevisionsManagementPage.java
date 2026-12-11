@@ -3,6 +3,8 @@ package pages;
 import common.BasePage;
 import common.WaitUtils;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.interactions.Actions;
@@ -114,6 +116,10 @@ public class EstimateRevisionsManagementPage extends BasePage {
 	// the calendar is opened with the drop-down button rather than typed into, so the
 	// app's date format never has to be guessed at
 	public static final By issueDate = dropDownButton("Issue Date");
+	// the same two dateboxes, but the INPUT rather than the calendar button - the only way
+	// to tell whether the date the calendar was clicked for actually landed in the field
+	public static final By issueDateInput = field("Issue Date");
+	public static final By expiryDateInput = field("Expiry Date");
 	public static final By expiryDate = dropDownButton("Expiry Date");
 	public static final By CALENDARNEXTMONTH = By.xpath(
 			"//div[contains(@class,'dx-calendar-navigator-next-view') and not(contains(@class,'dx-state-disabled'))]");
@@ -266,19 +272,14 @@ public class EstimateRevisionsManagementPage extends BasePage {
 			System.out.println("Uploaded EPD document");
 
 			waits.waitForClickable(EPDCode);
-			enterText(EPDCode, "3");
-			Thread.sleep(1000);
-			enterText(EPDDescription, "Test");
-			System.out.println("EPD Code / Description entered");
+			// the editors stay read-only while the uploaded document is still being
+			// processed, and anything typed into them in that state is silently dropped
+			waitForUploadToSettle();
 
-			click(issueDate);
-			pickDateCell(issueDateValue);
-			Thread.sleep(2000);
-			click(expiryDate);
-			pickDateCell(expiryDateValue);
-			Thread.sleep(1000);
-			System.out.println("Issue / Expiry dates picked");
-
+			// the carbon fields are filled FIRST on purpose. opening the PAS2080 accordion
+			// and committing the first factor re-binds the whole form, which wiped the EPD
+			// code, description and issue date that used to be entered before this point
+			//
 			// the carbon fields sit in a collapsed accordion and inherit visibility:hidden
 			// from it, so nothing below works until this is opened
 			waits.waitForClickable(expandRadio);
@@ -303,6 +304,11 @@ public class EstimateRevisionsManagementPage extends BasePage {
 
 			enterText(a5_4Factor, "12");
 			System.out.println("Carbon factors entered");
+			Thread.sleep(2000);
+
+			// the EPD block is filled last, because entering the carbon factors redraws
+			// the form and used to wipe whatever was typed above it
+			enterEpdDetails();
 
 			Thread.sleep(2000);
 			commonUtils.scrollToElement(find(applyButton));
@@ -437,6 +443,98 @@ public class EstimateRevisionsManagementPage extends BasePage {
 			}
 		}
 		return false;
+	}
+
+	// the four fields above the Carbon Factors bar. kept together and callable twice so the
+	// flow can put them back after the form re-binds - each step is a no-op when the value
+	// is already in place, so a second call costs nothing when nothing was cleared
+	public void enterEpdDetails() throws InterruptedException {
+
+		enterTextVerified(EPDCode, "3");
+		enterTextVerified(EPDDescription, "Test");
+		System.out.println("EPD Code / Description entered");
+
+		pickDateVerified(issueDate, issueDateInput, issueDateValue);
+		pickDateVerified(expiryDate, expiryDateInput, expiryDateValue);
+		System.out.println("Issue / Expiry dates picked");
+	}
+
+	// the upload keeps the EPD editors read-only while the document is processed. a
+	// read-only DevExtreme input still accepts sendKeys without complaining, it just throws
+	// the keystrokes away - which is why EPD Code and Description came out empty with no error
+	public void waitForUploadToSettle() throws InterruptedException {
+		for (int i = 0; i < 24; i++) {
+			WebElement input = find(EPDCode);
+			if (input.isEnabled() && input.getAttribute("readonly") == null) {
+				Thread.sleep(1000);
+				return;
+			}
+			Thread.sleep(2500);
+		}
+
+		System.out.println("The EPD Code field never reported itself writable - carrying on anyway");
+	}
+
+	// the xpath matches a hidden input as well as the one on screen, so always take the
+	// visible one - typing into the hidden one reads back fine but shows nothing
+	private WebElement visibleInput(By locator) {
+		for (WebElement input : driver.findElements(locator))
+			if (input.isDisplayed())
+				return input;
+
+		throw new RuntimeException("No visible input for: " + locator);
+	}
+
+	private String valueOf(By locator) {
+		String value = visibleInput(locator).getAttribute("value");
+		return value == null ? "" : value.trim();
+	}
+
+	// type the value, and if the box is still empty set it through JavaScript instead.
+	// sendKeys only changes the DOM, which Angular ignores, so the value disappeared again
+	// on the next redraw. the events below are what tell Angular the value changed
+	public void enterTextVerified(By locator, String value) throws InterruptedException {
+		WebElement input = visibleInput(locator);
+		input.click();
+		input.sendKeys(Keys.chord(Keys.CONTROL, "a"), Keys.DELETE);
+		input.sendKeys(value);
+		input.sendKeys(Keys.TAB);
+		Thread.sleep(1500);
+
+		if (!value.equals(valueOf(locator))) {
+			System.out.println("Typing was ignored, setting the value with JavaScript");
+
+			((JavascriptExecutor) driver).executeScript(
+					"var input = arguments[0], value = arguments[1];"
+							+ "Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')"
+							+ "      .set.call(input, value);"
+							+ "input.dispatchEvent(new Event('input',  { bubbles: true }));"
+							+ "input.dispatchEvent(new Event('change', { bubbles: true }));",
+					visibleInput(locator), value);
+			Thread.sleep(1500);
+		}
+
+		String actual = valueOf(locator);
+		if (!value.equals(actual))
+			throw new RuntimeException("Could not set '" + value + "' - the box reads [" + actual + "]");
+
+		System.out.println("Entered " + value);
+	}
+
+	// clicking a calendar cell proves nothing on its own, so check the box afterwards
+	public void pickDateVerified(By dropDown, By input, By cell) throws InterruptedException {
+		if (!valueOf(input).isEmpty())
+			return;
+
+		click(dropDown);
+		Thread.sleep(1500);
+		pickDateCell(cell);
+		Thread.sleep(1500);
+
+		if (valueOf(input).isEmpty())
+			throw new RuntimeException("The date could not be set: " + input);
+
+		System.out.println("Date set to " + valueOf(input));
 	}
 
 	// the picker only renders a six-week window, and an expiry a month out can fall a day
