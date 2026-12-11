@@ -257,8 +257,12 @@ public class EstimateRevisionsManagementPage extends BasePage {
 			waits.waitForClickable(radioButton);
 			click(radioButton);
 			Thread.sleep(1000);
+			ClassLoader classLoader = getClass().getClassLoader();
+			File file = new File(classLoader.getResource("Release_Notes_FAT3_R6_Contractor_Submission_Workflow.pdf").toURI());
 
-			find(fileUpload).sendKeys(new File("src/test/resources/testdata/BES.pdf").getAbsolutePath());
+			find(fileUpload).sendKeys(file.getAbsolutePath());
+
+			//find(fileUpload).sendKeys(new File("C:\\Users\\swattrip\\Downloads\\Release_Notes_FAT3_R6_Contractor_Submission_Workflow.pdf").getAbsolutePath());
 			System.out.println("Uploaded EPD document");
 
 			waits.waitForClickable(EPDCode);
