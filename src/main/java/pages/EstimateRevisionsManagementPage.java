@@ -11,9 +11,6 @@ import utilities.CommonUtils;
 import java.io.File;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
 
 public class EstimateRevisionsManagementPage extends BasePage {
 
@@ -56,12 +53,24 @@ public class EstimateRevisionsManagementPage extends BasePage {
 	// the workflow status chip - "Draft", "Review in Progress (Baseline)", "QA Complete (Baseline)"
 	public static final By STATUSCHIP = By.xpath("//span[contains(@class,'status-chip__label')]");
 	public static final By WORKFLOWSTEP = By.xpath("//span[contains(@class,'workflow-journey__step')]");
-	public static final By REVISIONDROPDOWN = By.xpath("//span[normalize-space()='Revision']");
+	// "Revision" exists twice on this page: the toolbar button that holds the menu, and the
+	// menu item inside it that owns the submenu. both have to be opened, in that order
+	public static final By REVISIONMENU = By
+			.xpath("//div[contains(@class,'dx-menu-item')][.//span[normalize-space()='Revision']]");
+	public static final By REVISIONDROPDOWN = By
+			.xpath("//div[contains(@class,'dx-menu-item-content')][.//span[normalize-space()='Revision']]");
 	// the estimate-number cell opens the revision; the pencil icon only renames it
 	public static final By REVISIONOPEN = By.xpath(
 			"//tr[contains(@class,'dx-data-row')]//td[not(contains(@class,'dx-hidden-cell'))]//span[contains(@class,'erm-estimate-no-cell')]");
-	public static final By ADDREVISIONITEM = By
-			.xpath("//div[contains(@class,'dx-overlay-content')]//div[contains(@class,'dx-item')][normalize-space()='Add']");
+	// the Revision submenu holds "Add" and "Duplicate". it renders as a dx-submenu, NOT
+	// inside dx-overlay-content, which is why scoping it to an overlay found nothing.
+	// kept deliberately loose - menu text, item content or a plain span all match, so the
+	// exact wrapper the app uses does not matter
+	public static final By ADDREVISIONITEM = By.xpath(
+			"//span[contains(@class,'dx-menu-item-text') and normalize-space()='Add']"
+					+ " | //div[contains(@class,'dx-menu-item-content')][normalize-space()='Add']"
+					+ " | //div[contains(@class,'dx-item-content')][normalize-space()='Add']"
+					+ " | //li[contains(@class,'dx-menu-item')][normalize-space()='Add']");
 	public static final By ADDREVISIONSUBMIT = By
 			.xpath("//div[contains(@class,'dx-overlay-content')]//div[@role='button' and @aria-label='Submit']");
 	public static final By LOGOUT = By.xpath("//div[contains(@class,'dx-menu-item-content')]/span[normalize-space()='Logout']");
@@ -72,30 +81,18 @@ public class EstimateRevisionsManagementPage extends BasePage {
 	public static final By AddRevision = By.xpath("//span[normalize-space()='Add Revision']");
 	public static final By SUBMIT = By.xpath("//span[normalize-space()='Submit']");
 	public static final By CHEVRON = By.xpath("//i[contains(@class,'fa-chevron-up')]");
-	public static final By NewRevisions = By.xpath("//span[normalize-space()='Estimate Number']");
-	//	public static final By NEWREVISION = By
-//			.xpath("//tr[contains(@class,'dx-data-row')]//td[text()='Automation_Project2-CT1']");
-	public static final By SECTION = By.xpath("//label[@title='Sewerage Non Infrastructure']");
 	// the section that holds PLANT TIPPER 16 TONNE - change this if the test data moves
 	public static final By SITESPECIFICS = By.xpath(
 			"//tr[contains(@class,'dx-data-row')]//td[not(contains(@class,'dx-hidden-cell'))][normalize-space()='Site Specifics']");
 	public static final By EXPANDALL = By.xpath("//div[@aria-label='Expand All']/div");
-	public static final By SELECTFILE = By.xpath("//span[normalize-space()='Select a file']");
 	public static final By Logoutdropdownarrow = By.xpath(
 			"//div[contains(@class,'user-button')]//div[contains(@class,'dropdown-arrow')]");
-	public static final By CLOSE = By.xpath("//div[contains(@class,'dx-closebutton')]/div");
-	private static final String windowHandle = null;
 	public static final By allrows = By.xpath("//tr[contains(@class,'dx-data-row')]");
 	public static final By description = By.xpath("(//tbody[@role='presentation']/tr[@role='row'])[3]/td[2]");
-	// public static final By LOGOUT = By.xpath("//span[normalize-space()='Select a
-	// file']");
-//	public static final By firstEditButton = By
-//			.xpath("(//span[@title='Delete'])[1]/preceding-sibling::span[@title='Edit']/button");
-
-	//	public static final By ELEMENT_NAME = By.xpath("//*[text()='Temporary Davit Arms inc Counterweght']");
 	public static final By ResourceEditButton = By.xpath("(//td[not(contains(@class,'dx-hidden-cell'))]//*[contains(@class,'dx-icon-edit')])[1]");
 	public static final By radioButton = By.xpath("(//div[@role='radiogroup']//div[@role='radio']/div)[1]");
 	public static final By fileUpload = By.xpath("//input[@type='file']");
+
 	// none of these fields carry an id or a name, and the floating caption is a bare <span>
 	// that sits AFTER its own input - so preceding::input[1] walked onto whichever editor
 	// came before it and every value landed one field out. the wrapper's title looked like
@@ -139,12 +136,27 @@ public class EstimateRevisionsManagementPage extends BasePage {
 	public static final By a5_2Factor = By.xpath("//input[@id='projectResourceCarbA5_2_Factor']");
 	public static final By a5_3Factor = By.xpath("//input[@id='projectResourceCarbA5_3_Factor']");
 	public static final By a5_4Factor = By.xpath("//input[@id='projectResourceCarbA5_4_Factor']");
-	public static final By wasteFactor = By.xpath("//input[@id='projectResCarbWasteFactor']");
 	public static final By applyButton = By.xpath("//div[@role='button' and @aria-label='Apply']");
+	// Carbon Override Notes pop-up, shown after Apply when the carbon factors were typed in.
+	// the picker is a multi-select tag box: clicking it drops a checkbox list down OVER the
+	// Submit button, so the list has to be dismissed before Submit can be reached
+	public static final String SELECTED_NOTE = "SW Override";
+	public static final By CARBON_OVERRIDE_BOX = By.xpath("//input[@placeholder='Select carbon override notes...']");
+	public static final By CARBON_OVERRIDE_OPTION = By.xpath(
+			"//div[contains(@class,'dx-list-item')][.//*[normalize-space()='" + SELECTED_NOTE
+					+ "'] or normalize-space()='" + SELECTED_NOTE + "']");
+	public static final By CARBON_OVERRIDE_TITLE = By
+			.xpath("//*[contains(@class,'dx-popup-title')][contains(normalize-space(),'Carbon Override Notes')]");
+	// scoped to the overlay: an unscoped aria-label='Submit' also matches the Add Revision
+	// dialog's button, and DevExtreme leaves closed overlays in the DOM
+	public static final By CARBON_OVERRIDE_SUBMIT = By
+			.xpath("//div[contains(@class,'dx-overlay-content')]//div[@role='button' and @aria-label='Submit']");
+	// "Apply this change to all instances of this Resource in the Project?" - answer No, so
+	// only the resource being edited is touched
+	public static final By APPLY_TO_ALL_NO = By.xpath(
+			"//div[contains(@class,'dx-button')][.//span[contains(@class,'dx-button-text') and normalize-space()='No']]");
 
-	public static final By container = By.xpath("(//div[contains(@class,'dx-scrollable-wrapper')]//div[@role='treegrid'])[1]");
 	public CommonUtils commonUtils = new CommonUtils(driver);
-
 
 
 	public void estimaterevisions() throws InterruptedException {
@@ -162,12 +174,7 @@ public class EstimateRevisionsManagementPage extends BasePage {
 				System.out.println("Status: Not QA Complete - running the baseline leg");
 
 				// Baseline Recalculate
-				click(RECALCULATE);
-				Thread.sleep(3000);
-				waits.waitForClickable(RECALCULATECONFIRM);
-				click(RECALCULATECONFIRM);
-				System.out.println("Confirmed the recalculation");
-				Thread.sleep(60000);
+				recalculate(60000);
 				System.err.println("Baseline recalculation Done");
 
 				// Submit For QA
@@ -204,16 +211,19 @@ public class EstimateRevisionsManagementPage extends BasePage {
 
 			// Manage Revision - both branches join here
 			click(ManageRevisions);
+			// the click alone proves nothing, so wait for the page's own toolbar to appear
+			// before anything else - otherwise a failed navigation only shows up later as a
+			// confusing "no such element" on the Revision dropdown
+			waits.waitForVisible(REVISIONDROPDOWN);
 			System.out.println("Opened Manage Revisions");
-			Thread.sleep(5000);
+			Thread.sleep(3000);
 
 			// remember what was there before, so the new revision can be told apart
 			int highestRevision = waitForRevisionGrid();
 			System.out.println("Highest revision before adding: CT" + highestRevision);
 
-			click(REVISIONDROPDOWN);
-			Thread.sleep(2000);
-			click(ADDREVISIONITEM);
+			openRevisionSubmenu();
+			find(ADDREVISIONITEM).click();
 			System.out.println("Clicked on Add Revision");
 			Thread.sleep(5000);
 
@@ -226,13 +236,8 @@ public class EstimateRevisionsManagementPage extends BasePage {
 			waitForNewRevision(highestRevision);
 			openLatestRevision();
 
-			// recalculate the revision - same flow as the baseline
-			click(RECALCULATE);
-			Thread.sleep(3000);
-			waits.waitForClickable(RECALCULATECONFIRM);
-			click(RECALCULATECONFIRM);
-			System.out.println("Confirmed the recalculation");
-			Thread.sleep(120000);
+			// recalculate the revision - same flow as the baseline, but it takes longer
+			recalculate(120000);
 			System.err.println("Revision recalculation Done");
 
 			// open the section that holds the resource
@@ -299,10 +304,55 @@ public class EstimateRevisionsManagementPage extends BasePage {
 			commonUtils.scrollToElement(find(applyButton));
 			click(applyButton);
 			System.out.println("Applied the EPD / carbon details");
+			Thread.sleep(5000);
+
+			// typing carbon factors by hand makes the app ask for an override note
+			carbonOverrideNotes();
 
 		} catch (Exception e) {
-			System.err.println(e.getLocalizedMessage());
+			// printing and swallowing made every run report "OK (1 test)" no matter what
+			// broke, so genuine failures only showed up by reading the log
+			throw new RuntimeException("estimaterevisions failed: " + e.getMessage(), e);
 		}
+	}
+
+	// a real mouse move then click. BasePage.click() falls back to a JavaScript click, which
+	// DevExtreme ignores because it listens for pointer events, so menus stay shut
+	public void clickWithMouse(By locator) throws InterruptedException {
+		new Actions(driver).moveToElement(find(locator)).pause(java.time.Duration.ofMillis(600)).click().perform();
+		Thread.sleep(1500);
+	}
+
+	// Revision menu -> Revision dropdown -> Add. the submenu items are only rendered once
+	// the dropdown is actually open, so each step is checked before moving on. clicking the
+	// same element twice closes it again, hence the early return
+	public void openRevisionSubmenu() throws InterruptedException {
+		// this is the exact sequence that works by hand: HOVER the menu item, then a plain
+		// element click on its content div. an Actions click or a JavaScript click both
+		// leave the submenu shut, and clicking twice toggles it closed again
+		new Actions(driver).moveToElement(find(REVISIONMENU)).perform();
+		System.out.println("Hovered the Revision menu");
+		Thread.sleep(1500);
+
+		find(REVISIONDROPDOWN).click();
+		System.out.println("Clicked the Revision dropdown");
+		Thread.sleep(2500);
+
+		if (driver.findElements(ADDREVISIONITEM).isEmpty())
+			throw new RuntimeException("The Revision submenu never rendered its Add item");
+
+		System.out.println("The Revision submenu is open");
+	}
+
+	// Recalculate is a two-step action: the toolbar button opens a confirm popover. the
+	// baseline and the revision both use this, they only differ in how long the server takes
+	public void recalculate(int settleMillis) throws InterruptedException {
+		click(RECALCULATE);
+		Thread.sleep(3000);
+		waits.waitForClickable(RECALCULATECONFIRM);
+		click(RECALCULATECONFIRM);
+		System.out.println("Confirmed the recalculation");
+		Thread.sleep(settleMillis);
 	}
 
 	public void logout() throws InterruptedException {
@@ -360,7 +410,22 @@ public class EstimateRevisionsManagementPage extends BasePage {
 	// invisible copy first and clicking it silently does nothing. everything inside a
 	// calendar has to be reached through the visible one
 	private boolean clickFirstVisible(By by) throws InterruptedException {
-		for (WebElement e : findElements(by)) {
+		// findElements here is the BasePage one, which waits for presence - right for a
+		// calendar that is still rendering, wrong for a pop-up that may never appear
+		try {
+			return clickVisibleIn(findElements(by));
+		} catch (Exception notPresent) {
+			return false;
+		}
+	}
+
+	// no waiting: use this where the element is genuinely optional
+	private boolean clickIfVisible(By by) throws InterruptedException {
+		return clickVisibleIn(driver.findElements(by));
+	}
+
+	private boolean clickVisibleIn(java.util.List<WebElement> elements) throws InterruptedException {
+		for (WebElement e : elements) {
 			if (e.isDisplayed()) {
 				e.click();
 				Thread.sleep(1000);
@@ -385,6 +450,14 @@ public class EstimateRevisionsManagementPage extends BasePage {
 		throw new RuntimeException("No visible calendar cell for: " + cell);
 	}
 
+	// revisions are named like "102122.10-CT1"; -1 means the cell carries no CT suffix
+	private static final java.util.regex.Pattern CT_SUFFIX = java.util.regex.Pattern.compile("CT(\\d+)$");
+
+	private int revisionNumberOf(WebElement cell) {
+		java.util.regex.Matcher m = CT_SUFFIX.matcher(cell.getText().trim());
+		return m.find() ? Integer.parseInt(m.group(1)) : -1;
+	}
+
 	// the -CT suffix counts up, so the newest revision is the highest one. returns -1 when
 	// the grid holds no revisions yet
 	public int highestRevisionNumber() {
@@ -392,11 +465,8 @@ public class EstimateRevisionsManagementPage extends BasePage {
 
 		// driver.findElements, not the BasePage helper - that one waits for presence and
 		// throws when the grid is still empty, which is exactly what has to be tolerated here
-		for (WebElement cell : driver.findElements(REVISIONOPEN)) {
-			java.util.regex.Matcher m = java.util.regex.Pattern.compile("CT(\\d+)$").matcher(cell.getText().trim());
-			if (m.find())
-				highest = Math.max(highest, Integer.parseInt(m.group(1)));
-		}
+		for (WebElement cell : driver.findElements(REVISIONOPEN))
+			highest = Math.max(highest, revisionNumberOf(cell));
 
 		return highest;
 	}
@@ -457,9 +527,9 @@ public class EstimateRevisionsManagementPage extends BasePage {
 		int highest = -1;
 
 		for (WebElement cell : findElements(REVISIONOPEN)) {
-			java.util.regex.Matcher m = java.util.regex.Pattern.compile("CT(\\d+)$").matcher(cell.getText().trim());
-			if (m.find() && Integer.parseInt(m.group(1)) > highest) {
-				highest = Integer.parseInt(m.group(1));
+			int number = revisionNumberOf(cell);
+			if (number > highest) {
+				highest = number;
 				newest = cell;
 			}
 		}
@@ -475,30 +545,33 @@ public class EstimateRevisionsManagementPage extends BasePage {
 		Thread.sleep(10000);
 	}
 
-	public void openResourceForEdit(String resourceName) throws InterruptedException {
-		// the items grid is virtualised, so the row only exists once it has been filtered for
+	// filters the items grid down to one resource and returns its aria-rowindex. the grid is
+	// virtualised, so the row only exists in the DOM once it has been searched for
+	public String findResourceRow(String resourceName) throws InterruptedException {
 		WebElement search = find(SEARCH);
 		search.click();
 		search.clear();
 		search.sendKeys(resourceName);
 		Thread.sleep(8000);
 
-		// the edit icon sits in the pinned column - a different <tr> from the description -
-		// so the two rows are tied together by aria-rowindex
-		String rowIndex = null;
-
 		for (WebElement row : findElements(allrows)) {
-			if (row.getText().contains(resourceName)) {
-				rowIndex = row.getAttribute("aria-rowindex");
-				break;
-			}
+			if (row.getText().contains(resourceName))
+				return row.getAttribute("aria-rowindex");
 		}
 
-		if (rowIndex == null)
-			throw new RuntimeException("Resource not found in this section: " + resourceName);
+		throw new RuntimeException("Resource not found in this section: " + resourceName);
+	}
 
-		click(By.xpath("//tr[contains(@class,'dx-data-row') and @aria-rowindex='" + rowIndex
-				+ "']//td[not(contains(@class,'dx-hidden-cell'))]//*[contains(@class,'dx-icon-edit')]"));
+	// the pinned action column is a DIFFERENT <tr> from the one holding the description, so
+	// any icon for a resource has to be reached through that row's aria-rowindex
+	private By iconInRow(String rowIndex, String iconClass) {
+		return By.xpath("//tr[contains(@class,'dx-data-row') and @aria-rowindex='" + rowIndex
+				+ "']//td[not(contains(@class,'dx-hidden-cell'))]//*[contains(@class,'" + iconClass + "')]");
+	}
+
+	public void openResourceForEdit(String resourceName) throws InterruptedException {
+		String rowIndex = findResourceRow(resourceName);
+		click(iconInRow(rowIndex, "dx-icon-edit"));
 		System.out.println("Opened resource for edit: " + resourceName);
 		Thread.sleep(8000);
 	}
@@ -532,182 +605,46 @@ public class EstimateRevisionsManagementPage extends BasePage {
 		Thread.sleep(8000);
 	}
 
+	// After Apply the app can show up to three things, and which of them appear depends on
+	// whether the resource already carried an EPD. Every step goes through the visible copy
+	// only - DevExtreme leaves closed overlays behind, and clicking a stale one does nothing.
+	public void carbonOverrideNotes() throws InterruptedException {
+		// 1. open the note picker
+		if (!clickIfVisible(CARBON_OVERRIDE_BOX)) {
+			System.out.println("No Carbon Override Notes pop-up appeared - nothing to do");
+			return;
+		}
+		System.out.println("Opened the Carbon Override Notes box");
+		Thread.sleep(2500);
+
+		// 2. tick the note. the list is a set of checkboxes, so this toggles rather than picks
+		if (!clickFirstVisible(CARBON_OVERRIDE_OPTION))
+			throw new RuntimeException("The override note '" + SELECTED_NOTE + "' was not in the list");
+		System.out.println("Ticked the override note: " + SELECTED_NOTE);
+		Thread.sleep(1500);
+
+		// 3. the dropdown covers Submit, so close it by clicking the dialog's own title
+		clickIfVisible(CARBON_OVERRIDE_TITLE);
+		Thread.sleep(1500);
+
+		if (!clickFirstVisible(CARBON_OVERRIDE_SUBMIT))
+			throw new RuntimeException("The Carbon Override Notes pop-up had no reachable Submit button");
+		System.out.println("Submitted the Carbon Override Notes");
+		Thread.sleep(4000);
+
+		// 4. "Apply this change to all instances of this Resource in the Project?" -> No,
+		// so the change stays on the resource being edited
+		if (clickIfVisible(APPLY_TO_ALL_NO)) {
+			System.out.println("Answered No to applying the change to every instance");
+			Thread.sleep(4000);
+		}
+	}
+
 	public void searchAndOpenEstimate() throws InterruptedException {
 		searchAndRightClickEstimate();
 		click(VIEWESTIMATE);
 		System.out.println("Opened View Estimate Overview");
 		Thread.sleep(9000);
-	}
-
-	List<String> myWindowsList;
-
-	public List<String> switchtocurrentwindow(WebDriver driver) throws InterruptedException {
-		isPageReady(driver);
-		System.err.println(driver.getWindowHandles());
-		Set<String> myWindows = driver.getWindowHandles();
-		myWindowsList = new ArrayList<>(myWindows);
-		switchToWindow(driver, myWindowsList.get(2));
-		isPageReady(driver);
-		Thread.sleep(1500);
-		return myWindowsList;
-	}
-
-	private void isPageReady(WebDriver driver) {
-		// TODO Auto-generated method stub
-
-	}
-
-	private void switchToWindow(WebDriver driver, String string) {
-		// TODO Auto-generated method stub
-
-	}
-
-	public static final By NO = By.xpath("//span[normalize-space()='No']");
-
-	public void Authorization() {
-
-		try {
-
-			Thread.sleep(4000);
-			click(Logoutdropdownarrow);
-
-			System.out.println("Enetered into Authorization method");
-			WebElement dropdown = driver.findElement(
-					By.xpath("//div[contains(@class,'dx-menu-item-content')]/span[normalize-space()='Logout']"));
-			dropdown.click();
-
-			WebElement Username = driver.findElement(By.xpath("//input[@placeholder='Username']"));
-			Username.sendKeys("nikita.kature");
-
-			WebElement Password = driver.findElement(By.xpath("//input[@placeholder='Password']"));
-			Password.sendKeys("Welcome123");
-
-			Thread.sleep(2000);
-			WebElement Login = driver.findElement(By.xpath("//div[@role='button']//div[text()='Log In'] "));
-			Login.click();
-
-			waits.waitForVisible(ESTIMATES);
-			System.out.println("I am on Estimates page");
-
-			click(ESTIMATES);
-
-			System.out.println("Clicked on Estimates");
-			Thread.sleep(3000);
-			waits.waitForClickable(SEARCH);
-			click(SEARCH);
-			find(SEARCH).sendKeys("101808.01");
-			// System.err.println("Entered estimates");
-			// Thread.sleep(2000);
-			// WebElement PROJECTNO = driver.findElement(
-			// By.xpath("//tr[contains(@class,'dx-data-row')]//td[not(contains(@class,'dx-hidden-cell'))]//span[text()='101808.01']"));
-			// waits.waitForVisible(PROJECTNO);
-			// Actions actions = new Actions(driver);
-			// actions.contextClick(PROJECTNO).perform();
-			// click(VIEWESTIMATE);
-			// click(Authorize);
-			// driver.navigate().back();
-			// click(NO);
-			// waits.waitForVisible(SEARCH);
-			// click(SEARCH);
-			// find(SEARCH).sendKeys("101808.01");
-			// System.err.println("Entered estimates");
-			Thread.sleep(3000);
-			WebElement PROJECTNO1 = driver.findElement(
-					By.xpath("//tr[contains(@class,'dx-data-row')]//td[not(contains(@class,'dx-hidden-cell'))]//span[text()='101808.01']"));
-			waits.waitForVisible(PROJECTNO1);
-			Actions actions1 = new Actions(driver);
-			actions1.contextClick(PROJECTNO1).perform();
-			click(ManageRevisions);
-			click(AddRevision);
-			Thread.sleep(2000);
-			click(SUBMIT);
-			Thread.sleep(8000);
-			click(CHEVRON);
-			selectProject();
-			Thread.sleep(2000);
-			click(description);
-			Thread.sleep(4000);
-
-			waits.waitForClickable(EXPANDALL);
-			click(EXPANDALL);
-			// click(NEWREVISION);
-			// click(SECTION);
-			Thread.sleep(3000);
-
-			commonUtils.scrollToElement(driver.findElement(By.xpath("//*[text()='Temporary Davit Arms inc Counterweght']")));
-			//	commonUtils.scrollToMiddle();
-			commonUtils.scrollToElement(find(ResourceEditButton));
-
-//			commonUtils.scrollToElementInGrid(find(container), find(firstEditButton));
-
-			Thread.sleep(1000);
-
-			click(ResourceEditButton);
-
-			waits.waitForClickable(radioButton);
-			click(radioButton);
-			Thread.sleep(1000);
-
-			find(fileUpload).sendKeys("C:\\Users\\vuswaroo\\Downloads\\BES.pdf");
-
-			waits.waitForClickable(EPDCode);
-			enterText(EPDCode, "3");
-			Thread.sleep(1000);
-			enterText(EPDDescription, "Test");
-
-			click(issueDate);
-			click(issueDateValue);
-			Thread.sleep(2000);
-			click(expiryDate);
-			click(expiryDateValue);
-			Thread.sleep(1000);
-
-			click(expandRadio);
-
-			enterText(a1A3Factor, "34");
-			Thread.sleep(1000);
-			commonUtils.scrollToElement(find(a4Factor));
-			enterText(a4Factor, "55");
-			Thread.sleep(1000);
-
-			enterText(a5_1Factor, "34");
-			Thread.sleep(1000);
-
-			enterText(a5_2Factor, "55");
-			Thread.sleep(1000);
-
-			enterText(a5_3Factor, "54");
-
-			Thread.sleep(2000);
-			click(applyButton);
-
-		} catch (Exception e) {
-			System.err.println(e.getLocalizedMessage());
-
-		}
-
-	}
-
-	void selectProject() {
-		try {
-
-			CommonUtils utils = new CommonUtils(driver);
-			int noOfRows = findElements(allrows).size();
-			int row = utils.getRandomNumber(noOfRows);
-//			String xpath = String.format("(//tr[contains(@class,'dx-data-row')][%d]/td[3])", row);
-			String xpath = "(//tr[contains(@class,'dx-data-row')][1]/td[3])";
-			click(By.xpath(xpath));
-			System.err.println("select project completed");
-
-		} catch (Exception e) {
-			System.err.println("select project not completed");
-			System.err.println(e.getLocalizedMessage());
-
-		}
-	}
-
-	public void CreateRevision() {
-		// TODO Auto-generated method stub
 	}
 
 }

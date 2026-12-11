@@ -15,8 +15,5 @@ public class EstimateSteps {
 		context.getPageManager().getEstimateRevisionsManagementPage().estimaterevisions();
 	}
 
-	@Then("User navigates to Authorization section")
-	public void click_on_the_authorize_button() throws InterruptedException {
-		context.getPageManager().getEstimateRevisionsManagementPage().Authorization();
-	}
+
 }
