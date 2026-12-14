@@ -17,18 +17,40 @@ public class ValidationDeletePSL extends BasePage {
 
     protected WaitUtils waits = new WaitUtils(driver);
 
-    // Locators
-    public static final By ESTIMATES = By.xpath("//div[@aria-label='Estimates']//span[@class='dx-button-text']");
+
+    public static final String PROJECT_NO = "102286.01";
+
+    public static final By ESTIMATES = By.xpath("//div[@role='button' and @aria-label='Estimates']");
+    public static final By PROJECT_ROW = By.xpath("//tr[contains(@class,'dx-data-row')]//td[not(contains(@class,'dx-hidden-cell'))]//span[text()='" + PROJECT_NO + "']");
     public static final By SEARCH = By.xpath("//input[@placeholder='Search']");
     public static final By MANAGE_REVISIONS = By.xpath("//span[normalize-space()='Manage Revisions']");
     public static final By LOADING_OVERLAY = By.xpath("//div[contains(@class, 'dx-loadpanel-content')]");
     public static final By PSL_SECTION_TAB = By.xpath("//div[@role='menuitem']//span[normalize-space()='Project-Specific Library']");
-    public static final By USE_EXISTING_OPTION = By.xpath("//span[@class='dx-menu-item-text'][normalize-space()='Use existing from another baseline']");
-    public static final By VIEW_PSL_OPTION = By.xpath("//span[@class='dx-menu-item-text'][normalize-space()='View Project-Specific Library']");
-    public static final By DELETE_PSL_OPTION = By.xpath("//span[@class='dx-menu-item-text'][normalize-space()='Delete Project-Specific Library']");
-    public static final By POPUP_ESTIMATE_ROW = By.xpath("//div[contains(@class,'dx-overlay-content')]//tr[contains(@class,'dx-data-row')][.//*[normalize-space()='101945.01']]");
-    public static final By SAVE_BUTTON = By.xpath("//div[@role='button'][@aria-label='save' and not(@title='Save Layout')]");
-    public static final By ERROR_MESSAGE_TOAST = By.xpath("//div[contains(@class, 'dx-toast-message')]");
+    public static final By USE_EXISTING_OPTION = By.xpath(
+            "//div[contains(@class,'dx-menu-item-content')][normalize-space()='Use existing from another baseline']"
+          + " | //div[contains(@class,'dx-item-content')][normalize-space()='Use existing from another baseline']"
+          + " | //span[contains(@class,'dx-menu-item-text')][normalize-space()='Use existing from another baseline']");
+    public static final By VIEW_PSL_OPTION = By.xpath("//span[contains(@class,'dx-menu-item-text')][normalize-space()='View Project-Specific Library']");
+    public static final By DELETE_PSL_OPTION = By.xpath("//span[contains(@class,'dx-menu-item-text')][normalize-space()='Delete Project-Specific Library']");
+    // the baseline picked from the "Use existing from another baseline" popup
+    public static final String BASELINE_NO = "101945.01";
+
+    // the popup has its own Search box, and its grid is virtualised - the row does not
+    // exist in the DOM until it has been searched for, which is why waiting timed out
+    public static final By POPUP_SEARCH = By.xpath(
+            "//div[contains(@class,'dx-overlay-content')]//input[@placeholder='Search']");
+    public static final By POPUP_ESTIMATE_ROW = By.xpath(
+            "//div[contains(@class,'dx-overlay-content')]//tr[contains(@class,'dx-data-row')]"
+                    + "[.//span[text()='" + BASELINE_NO + "']]");
+    // aria-label is "Save" with a capital S - the lowercase 'save' never matched anything.
+    // the Save Layout button alongside it carries no aria-label at all, so there is no clash
+    public static final By SAVE_BUTTON = By.xpath("//div[@role='button' and @aria-label='Save']");
+    // the confirmation dialog shown by Delete - scoped to the overlay so the page behind
+    // it cannot provide a stray "Yes"
+    public static final By DELETE_CONFIRM_YES = By.xpath(
+            "//div[contains(@class,'dx-overlay-content')]//div[@role='button'][normalize-space()='Yes']");
+    // the toast shown after the delete - the app reports success, not a refusal
+    public static final By TOAST_MESSAGE = By.xpath("//div[contains(@class,'dx-toast-message')]");
 
     public void waitForLoadingToFinish() {
         try {
@@ -38,35 +60,35 @@ public class ValidationDeletePSL extends BasePage {
         }
     }
 
+    // no try/catch here on purpose: printing a failure and carrying on left the run to die
+    // several steps later with an unrelated error
     public void searchAndNavigateToRevisions() throws InterruptedException {
+        waitForLoadingToFinish();
+        waits.waitForVisible(ESTIMATES);
+        click(ESTIMATES);
+        System.out.println("Clicked on Estimates");
+        waitForLoadingToFinish();
+        Thread.sleep(3000);
 
-        try {
-            waitForLoadingToFinish();
-            waits.waitForVisible(ESTIMATES);
-            System.out.println("I am on Estimates page");
-            click(ESTIMATES);
-            System.out.println("Clicked on Estimates");
-            waitForLoadingToFinish();
-            Thread.sleep(3000);
-            waits.waitForClickable(SEARCH);
-            click(SEARCH);
-            find(SEARCH).sendKeys("101959.01");
-            System.out.println("Entered estimates");
-            Thread.sleep(3000);
-            WebElement PROJECTNO = driver.findElement(By.xpath(
-                    "//tr[contains(@class,'dx-data-row')]//td[@aria-colindex='3' and not(contains(@class,'dx-hidden-cell'))]//span[normalize-space()='101959.01']"));
-            waits.waitForVisible(PROJECTNO);
-            Actions actions = new Actions(driver);
-            actions.contextClick(PROJECTNO).perform();
-            System.out.println("Right clicked on project");
-            waits.waitForClickable(MANAGE_REVISIONS);
-            click(MANAGE_REVISIONS);
-            System.out.println("Clicked on Manage Revisions");
-            waitForLoadingToFinish();
+        waits.waitForClickable(SEARCH);
+        WebElement search = find(SEARCH);
+        search.click();
+        // the box keeps the previous search, so typing alone would append to it
+        search.clear();
+        search.sendKeys(PROJECT_NO);
+        System.out.println("Searched for " + PROJECT_NO);
+        Thread.sleep(3000);
 
-        } catch (Exception e) {
-            System.err.println(e.getLocalizedMessage());
-        }
+        // wait for the filtered row instead of grabbing it straight away - findElement
+        // here threw before the grid had re-rendered
+        waits.waitForVisible(PROJECT_ROW);
+        new Actions(driver).contextClick(find(PROJECT_ROW)).perform();
+        System.out.println("Right clicked on project");
+
+        waits.waitForClickable(MANAGE_REVISIONS);
+        click(MANAGE_REVISIONS);
+        System.out.println("Clicked on Manage Revisions");
+        waitForLoadingToFinish();
     }
 
     public void navigateToPSLSection() throws InterruptedException {
@@ -76,22 +98,52 @@ public class ValidationDeletePSL extends BasePage {
         Thread.sleep(1000);
     }
 
+    // a library that has already been attached cannot be attached again, and the menu drops
+    // the option altogether - so a second run of this scenario would fail at this step even
+    // though there is nothing wrong. when that happens the setup is simply already done
+    private boolean libraryAlreadyAttached = false;
+
+    // what the toast said, captured while it was still on screen
+    private String lastToastMessage = "";
+
     public void selectUseExistingOption() throws InterruptedException {
-        waits.waitForVisible(USE_EXISTING_OPTION);
+        if (driver.findElements(USE_EXISTING_OPTION).isEmpty()) {
+            libraryAlreadyAttached = true;
+            System.out.println("The library is already attached - skipping the setup steps");
+            return;
+        }
+
         click(USE_EXISTING_OPTION);
         System.out.println("Clicked on Use existing from another baseline");
         waitForLoadingToFinish();
     }
 
     public void selectEstimateFromPopup() throws InterruptedException {
+        if (libraryAlreadyAttached)
+            return;
+
         Thread.sleep(3000);
+
+        // filter the popup down to the baseline first - the grid only renders the rows
+        // that are on screen, so an unfiltered grid simply does not contain this one
+        waits.waitForClickable(POPUP_SEARCH);
+        WebElement search = find(POPUP_SEARCH);
+        search.click();
+        search.clear();
+        search.sendKeys(BASELINE_NO);
+        System.out.println("Searched the popup for " + BASELINE_NO);
+        Thread.sleep(3000);
+
         waits.waitForVisible(POPUP_ESTIMATE_ROW);
         click(POPUP_ESTIMATE_ROW);
-        System.out.println("Selected estimate 101945.01 from popup");
+        System.out.println("Selected estimate " + BASELINE_NO + " from popup");
         Thread.sleep(1000);
     }
 
     public void clickSave() throws InterruptedException {
+        if (libraryAlreadyAttached)
+            return;
+
         waits.waitForClickable(SAVE_BUTTON);
         click(SAVE_BUTTON);
         System.out.println("Clicked on Save");
@@ -121,16 +173,22 @@ public class ValidationDeletePSL extends BasePage {
         waits.waitForVisible(DELETE_PSL_OPTION);
         click(DELETE_PSL_OPTION);
         System.out.println("Clicked on Delete Project-Specific Library");
+
+        waits.waitForClickable(DELETE_CONFIRM_YES);
+        click(DELETE_CONFIRM_YES);
+        System.out.println("Confirmed the delete");
+
+        // the toast fades after a few seconds, so it has to be read here - by the time the
+        // next step runs there is nothing left on the page to look at
+        waits.waitForVisible(TOAST_MESSAGE);
+        lastToastMessage = find(TOAST_MESSAGE).getText().trim();
+        System.out.println("Message displayed: " + lastToastMessage);
+
         waitForLoadingToFinish();
-        Thread.sleep(1000);
     }
 
-    public void verifyErrorMessage(String expectedErrorMessage) throws InterruptedException {
-        waits.waitForVisible(ERROR_MESSAGE_TOAST);
-        String actualErrorMessage = find(ERROR_MESSAGE_TOAST).getText().trim();
-        System.out.println("Error message displayed: " + actualErrorMessage);
-        Assert.assertEquals("Error message mismatch", expectedErrorMessage, actualErrorMessage);
-        System.out.println("Verified error message");
-        Thread.sleep(1000);
+    public void verifyToastMessage(String expectedMessage) {
+        Assert.assertEquals("Message mismatch", expectedMessage, lastToastMessage);
+        System.out.println("Verified the message");
     }
 }

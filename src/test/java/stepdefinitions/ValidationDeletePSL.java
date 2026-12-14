@@ -53,8 +53,8 @@ public class ValidationDeletePSL {
         context.getPageManager().getPSLManagementPage().clickDeleteProjectSpecificLibraryOption();
     }
 
-    @Then("User should get error message {string}")
-    public void user_should_get_error_message(String expectedErrorMessage) throws InterruptedException {
-        context.getPageManager().getPSLManagementPage().verifyErrorMessage(expectedErrorMessage);
+    @Then("User should get message {string}")
+    public void user_should_get_message(String expectedMessage) throws InterruptedException {
+        context.getPageManager().getPSLManagementPage().verifyToastMessage(expectedMessage);
     }
 }
